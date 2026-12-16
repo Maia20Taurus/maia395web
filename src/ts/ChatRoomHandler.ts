@@ -1,6 +1,6 @@
 import { string, type ZodSafeParseResult } from "astro:schema";
-import { MeshMessage, NodeInfo } from "../Meshtastic";
-import type { MeshMessage as MeshMessageType, NodeInfo as NodeInfoType } from "../Meshtastic";
+import { MeshMessageSchema, NodeInfoSchema } from "../Meshtastic";
+import type { MeshMessage, NodeInfo } from "../Meshtastic";
 
 let ChatBox = document.getElementById("ChatBox");
 let temp = document.getElementsByTagName("template")[0];
@@ -36,12 +36,12 @@ function join() {
   let ws = new WebSocket(wss + hostname + "/api/subscribe-mesh-messages");
 
   ws.addEventListener("message", (event) => {
-    let result: ZodSafeParseResult<MeshMessageType> = MeshMessage.safeParse(JSON.parse(event.data));
+    let result: ZodSafeParseResult<MeshMessage> = MeshMessageSchema.safeParse(JSON.parse(event.data));
     if (!result.success) {
       console.log(result.error);
       return;
     }
-    const data: MeshMessageType = result.data;
+    const data: MeshMessage = result.data;
     addMessage(data.nodeID, data.rxTimestamp, data.message, false);
   });
 
@@ -66,7 +66,7 @@ async function receiveLatestMessages(offset: number): Promise<void> {
       throw new Error(`Response status: ${response.status}`);
     }
 
-    const result: Array<MeshMessageType> = await response.json();
+    const result: Array<MeshMessage> = await response.json();
     result.reverse();
 
     for (let message of result) {

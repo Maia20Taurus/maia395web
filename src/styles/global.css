@@ -9,7 +9,6 @@
   }
 }
 
-
 body {
   background-color: #edeff0;
   padding-top: 100px;
@@ -18,12 +17,12 @@ body {
   color: #17181c;
 
   @media (prefers-color-scheme: dark) {
-		background-color: #17181c; 
-		color: #c1c3c8;
-	}
+    background-color: #17181c;
+    color: #c1c3c8;
+  }
 
   h1 {
-    color: var(--main-text)
+    color: var(--main-text);
   }
 
   a {
