@@ -2,8 +2,8 @@ import { handle } from "@astrojs/cloudflare/handler";
 import node from "astro/logger/node";
 import { json } from "astro:schema";
 import { DurableObject } from "cloudflare:workers";
-import { MeshMessage, NodeInfo } from "./Meshtastic";
-import type { MeshMessage as MeshMessageType, NodeInfo as NodeInfoType } from "./Meshtastic";
+import type { MeshMessage, NodeInfo } from "./Meshtastic";
+import { MeshMessageSchema, NodeInfoSchema } from "./Meshtastic";
 
 export class MeshChatServer extends DurableObject<Env> {
   sql: SqlStorage;
@@ -12,7 +12,7 @@ export class MeshChatServer extends DurableObject<Env> {
     this.sql = ctx.storage.sql;
   }
 
-  async writeNodeInfo(nodeInfo: NodeInfoType) {
+  async writeNodeInfo(nodeInfo: NodeInfo) {
     this.sql.exec(
       "INSERT INTO nodes (nodeID, shortname, longname) VALUES (?, ?, ?) ON CONFLICT(nodeID) DO UPDATE SET shortname=excluded.shortname,longname=excluded.longname",
       nodeInfo.nodeID,
@@ -26,9 +26,9 @@ export class MeshChatServer extends DurableObject<Env> {
    * @param nodeID
    * @returns the NodeInfo for the nodeID if it exists, otherwise null
    */
-  async getNodeInfo(nodeID: string): Promise<NodeInfoType | null> {
+  async getNodeInfo(nodeID: string): Promise<NodeInfo | null> {
     const nodeInfo = this.sql.exec("SELECT * FROM nodes WHERE nodeID = ?", nodeID).toArray()[0];
-    return (nodeInfo as NodeInfoType) ?? null;
+    return (nodeInfo as NodeInfo) ?? null;
   }
 
   // Return last n messages in ascending order
@@ -47,7 +47,7 @@ export class MeshChatServer extends DurableObject<Env> {
    * Save a message to the DO's SQLite database
    * @param messageBody Expects 'shortname' field to have nodeID in hex form
    */
-  async saveMessage(data: MeshMessageType) {
+  async saveMessage(data: MeshMessage) {
     this.sql.exec(
       "INSERT INTO messages (nodeID, rxTimestamp, message) VALUES (?, ?, ?)",
       data.nodeID,
@@ -56,7 +56,7 @@ export class MeshChatServer extends DurableObject<Env> {
     );
   }
   // Send a message
-  async replicateMessage(body: MeshMessageType) {
+  async replicateMessage(body: MeshMessage) {
     const identity = await this.getNodeInfo(body.nodeID);
     body.nodeID = identity?.longname ?? body.nodeID;
     let jsonBody = JSON.stringify(body);
